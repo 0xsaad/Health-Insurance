@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prediction App</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+    padding: 40px 20px;
+    color: #333;
+  }
+
+  .container { max-width: 700px; margin: 0 auto; }
+
+  h1 { font-size: 28px; font-weight: bold; margin-bottom: 6px; }
+  .subtitle { color: #555; font-size: 14px; margin-bottom: 24px; }
+
+  .card {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; color: #444; }
+
+  .number-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .number-wrap input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 8px 12px;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  .number-wrap button {
+    background: none;
+    border-left: 1px solid #ccc;
+    border-top: none;
+    border-bottom: none;
+    border-right: none;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 16px;
+    color: #555;
+    line-height: 1;
+  }
+
+  .number-wrap .btn-minus {
+    border-left: none;
+    border-right: 1px solid #ccc;
+    order: -1;
+  }
+
+  .number-wrap button:hover { background: #f0f0f0; }
+
+  select {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+    color: #333;
+    width: 100%;
+  }
+
+  .predict-btn {
+    margin-top: 20px;
+    padding: 10px 22px;
+    background: #fff;
+    border: 1px solid #e05a5a;
+    border-radius: 6px;
+    color: #e05a5a;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .predict-btn:hover { background: #fff5f5; }
+  .predict-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .result {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: #333;
+    display: none;
+  }
+
+  .result.show { display: block; }
+  .result span { color: #16a34a; font-weight: bold; }
+
+  .error { color: #dc2626; font-size: 13px; margin-top: 10px; }
+
+  @media (max-width: 500px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Prediction App</h1>
+  <p class="subtitle">Enter the details below to estimate your insurance payment amount.</p>
+
+  <div class="card">
+    <div class="grid">
+
+      <div class="field">
+        <label>Age</label>
+        <div class="number-wrap">
+          <button class="btn-minus" onclick="step('age',-1)">−</button>
+          <input type="number" id="age" value="20" min="0" max="100"/>
+          <button onclick="step('age',1)">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Blood Pressure</label>
+        <div class="number-wrap">
+          <button class="btn-minus" onclick="step('bloodpressure',-1)">−</button>
+          <input type="number" id="bloodpressure" value="80" min="60" max="180"/>
+          <button onclick="step('bloodpressure',1)">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>BMI</label>
+        <div class="number-wrap">
+          <button class="btn-minus" onclick="step('bmi',-0.1)">−</button>
+          <input type="number" id="bmi" value="25.0" min="10" max="60" step="0.1"/>
+          <button onclick="step('bmi',0.1)">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Gender</label>
+        <select id="gender">
+          <option value="male">male</option>
+          <option value="female">female</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Number of Children</label>
+        <div class="number-wrap">
+          <button class="btn-minus" onclick="step('children',-1)">−</button>
+          <input type="number" id="children" value="0" min="0" max="8"/>
+          <button onclick="step('children',1)">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Diabetic</label>
+        <select id="diabetic">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Smoker</label>
+        <select id="smoker">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+
+    </div>
+
+    <button class="predict-btn" id="predictBtn" onclick="predict()">Predict Payment</button>
+    <div class="error" id="error"></div>
+  </div>
+
+  <div class="result" id="result">
+    Estimated Insurance Payment Amount: <span id="amount"></span>
+  </div>
+
+</div>
+
+<script>
+  function step(id, delta) {
+    const input = document.getElementById(id);
+    const val = parseFloat(input.value) + delta;
+    const min = parseFloat(input.min);
+    const max = parseFloat(input.max);
+    if (val >= min && val <= max) {
+      input.value = id === 'bmi' ? val.toFixed(1) : Math.round(val);
+    }
+  }
+
+  async function predict() {
+    const btn = document.getElementById('predictBtn');
+    const errorEl = document.getElementById('error');
+    const resultEl = document.getElementById('result');
+
+    errorEl.textContent = '';
+    resultEl.classList.remove('show');
+
+    const payload = {
+      age:           document.getElementById('age').value,
+      bmi:           document.getElementById('bmi').value,
+      bloodpressure: document.getElementById('bloodpressure').value,
+      children:      document.getElementById('children').value,
+      gender:        document.getElementById('gender').value,
+      diabetic:      document.getElementById('diabetic').value,
+      smoker:        document.getElementById('smoker').value,
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Predicting...';
+
+    try {
+      const BACKEND = 'https://your-app.up.railway.app'; // replace with your Railway URL
+      const res = await fetch(`${BACKEND}/predict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+
+      document.getElementById('amount').textContent =
+        '$' + data.predicted_claim.toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+      resultEl.classList.add('show');
+
+    } catch (err) {
+      errorEl.textContent = '⚠ ' + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Predict Payment';
+    }
+  }
+</script>
+</body>
+</html>
